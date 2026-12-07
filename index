@@ -165,6 +165,10 @@
         <div class="hidden group-hover:block absolute right-0 top-full mt-2 w-64 bg-slate-900 text-slate-100 text-[11px] rounded-xl p-3 shadow-xl z-50 leading-relaxed pointer-events-none">
           <div class="font-bold text-white mb-1.5 border-b border-slate-700 pb-1">鍵盤快捷鍵</div>
           <div class="flex justify-between py-0.5"><span class="text-slate-300">復原 / 重做</span><span class="font-mono text-indigo-300">Ctrl+Z / Ctrl+Y</span></div>
+          <div class="flex justify-between py-0.5"><span class="text-slate-300">複製 / 剪下圖層</span><span class="font-mono text-indigo-300">Ctrl+C / Ctrl+X</span></div>
+          <div class="flex justify-between py-0.5"><span class="text-slate-300">跨文件貼上</span><span class="font-mono text-indigo-300">Ctrl+V</span></div>
+          <div class="flex justify-between py-0.5"><span class="text-slate-300">原位貼上</span><span class="font-mono text-indigo-300">Ctrl+Shift+V</span></div>
+          <div class="flex justify-between py-0.5"><span class="text-slate-300">建立副本</span><span class="font-mono text-indigo-300">Ctrl+D</span></div>
           <div class="flex justify-between py-0.5"><span class="text-slate-300">放大 / 縮小</span><span class="font-mono text-indigo-300">Ctrl + / - / 滾輪</span></div>
           <div class="flex justify-between py-0.5"><span class="text-slate-300">適合視窗</span><span class="font-mono text-indigo-300">Ctrl + 0</span></div>
           <div class="flex justify-between py-0.5"><span class="text-slate-300">平移畫布</span><span class="font-mono text-indigo-300">Space + 拖曳</span></div>
@@ -381,6 +385,23 @@
           </button>
         </div>
 
+        <!-- 複製 / 貼上快捷按鈕組 -->
+        <div class="flex items-center gap-0.5 bg-slate-100 p-0.5 rounded-lg border border-slate-200">
+          <button id="btnCopyLayer" type="button" class="flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium text-slate-600 hover:bg-white hover:text-indigo-700 disabled:opacity-35 disabled:cursor-not-allowed transition" title="複製所選圖層 (Ctrl+C)" disabled>
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            <span class="hidden xl:inline">複製</span>
+          </button>
+          <button id="btnPasteLayer" type="button" class="relative flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium text-slate-600 hover:bg-white hover:text-indigo-700 disabled:opacity-35 disabled:cursor-not-allowed transition" title="貼上圖層 (Ctrl+V)" disabled>
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+            </svg>
+            <span class="hidden xl:inline">貼上</span>
+            <span id="pasteIndicatorDot" class="hidden absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-indigo-600 ring-2 ring-white"></span>
+          </button>
+        </div>
+
         <!-- 右組：翻頁控制 + 單頁快捷下載 JPG -->
         <div class="flex items-center gap-1.5">
           <div class="flex items-center gap-0.5">
@@ -436,7 +457,7 @@
 
       <!-- 底部狀態列 -->
       <div class="bg-white border-t border-slate-200 px-3.5 py-1 flex items-center justify-between gap-2 text-[11px] text-slate-500 shrink-0">
-        <span id="statusHint" class="truncate">提示：拖曳框選新增遮罩・Ctrl+滾輪縮放・Space+拖曳平移・雙擊文字框編輯</span>
+        <span id="statusHint" class="truncate">提示：拖曳框選新增遮罩・Ctrl+C/V 跨文件複製貼上・Ctrl+滾輪縮放・Space+拖曳平移</span>
         <span id="activeDocStatus" class="font-medium text-slate-700 truncate max-w-[260px]"></span>
       </div>
     </main>
@@ -459,6 +480,7 @@
             <span id="layersCountBadge" class="px-1.5 py-0.5 rounded-md bg-slate-200/80 text-slate-600 text-[10px] font-semibold truncate">0 / 0</span>
           </div>
           <div class="flex items-center gap-1 shrink-0">
+            <button id="btnPanelPaste" type="button" class="hidden px-2 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-[11px] font-semibold text-indigo-700 transition disabled:opacity-40" title="貼上剪貼簿中的圖層 (Ctrl+V)">貼上</button>
             <button id="btnQuickAddMask" type="button" class="px-2 py-1 rounded-md bg-white hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 text-[11px] font-semibold text-indigo-600 transition disabled:opacity-40" title="在目前頁面中央新增一個遮罩框" disabled>+ 遮罩</button>
             <button id="btnQuickAddText" type="button" class="px-2 py-1 rounded-md bg-white hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 text-[11px] font-semibold text-slate-700 transition disabled:opacity-40" title="在目前頁面中央新增一個文字框" disabled>+ 文字</button>
           </div>
@@ -537,6 +559,36 @@
   <!-- Toast 通知容器 -->
   <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
+  <!-- 畫布右鍵選單 (Context Menu) -->
+  <div id="canvasContextMenu" class="hidden fixed z-50 w-52 bg-white rounded-xl border border-slate-200 shadow-xl py-1.5 text-xs text-slate-700 select-none">
+    <button type="button" data-ctx="copy" class="ctx-item w-full px-3 py-1.5 flex items-center justify-between hover:bg-indigo-50 hover:text-indigo-700 disabled:opacity-40 disabled:pointer-events-none transition">
+      <span>複製圖層</span><span class="text-[10px] font-mono text-slate-400">Ctrl+C</span>
+    </button>
+    <button type="button" data-ctx="cut" class="ctx-item w-full px-3 py-1.5 flex items-center justify-between hover:bg-indigo-50 hover:text-indigo-700 disabled:opacity-40 disabled:pointer-events-none transition">
+      <span>剪下圖層</span><span class="text-[10px] font-mono text-slate-400">Ctrl+X</span>
+    </button>
+    <button type="button" data-ctx="paste" class="ctx-item w-full px-3 py-1.5 flex items-center justify-between hover:bg-indigo-50 hover:text-indigo-700 disabled:opacity-40 disabled:pointer-events-none transition">
+      <span>貼上</span><span class="text-[10px] font-mono text-slate-400">Ctrl+V</span>
+    </button>
+    <button type="button" data-ctx="paste-exact" class="ctx-item w-full px-3 py-1.5 flex items-center justify-between hover:bg-indigo-50 hover:text-indigo-700 disabled:opacity-40 disabled:pointer-events-none transition">
+      <span>原位貼上</span><span class="text-[10px] font-mono text-slate-400">Ctrl+Shift+V</span>
+    </button>
+    <div data-ctx-sep="1" class="my-1 border-t border-slate-100"></div>
+    <button type="button" data-ctx="duplicate" class="ctx-item w-full px-3 py-1.5 flex items-center justify-between hover:bg-indigo-50 hover:text-indigo-700 disabled:opacity-40 disabled:pointer-events-none transition">
+      <span>建立副本</span><span class="text-[10px] font-mono text-slate-400">Ctrl+D</span>
+    </button>
+    <button type="button" data-ctx="move-up" class="ctx-item w-full px-3 py-1.5 flex items-center justify-between hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none transition">
+      <span>上移一層</span>
+    </button>
+    <button type="button" data-ctx="move-down" class="ctx-item w-full px-3 py-1.5 flex items-center justify-between hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none transition">
+      <span>下移一層</span>
+    </button>
+    <div data-ctx-sep="2" class="my-1 border-t border-slate-100"></div>
+    <button type="button" data-ctx="delete" class="ctx-item w-full px-3 py-1.5 flex items-center justify-between text-rose-600 hover:bg-rose-50 disabled:opacity-40 disabled:pointer-events-none transition">
+      <span>刪除圖層</span><span class="text-[10px] font-mono text-rose-400">Del</span>
+    </button>
+  </div>
+
   <script>
     /**
      * =========================================================================
@@ -576,6 +628,7 @@
      */
     document.addEventListener('DOMContentLoaded', () => {
       const STORAGE_KEY = 'pdf_mask_annotator_pwa_v6';
+      const CLIPBOARD_KEY = 'pdf_mask_annotator_clipboard_v1';
       const DEFAULT_TEMPLATE_ID = 'default-adeo';
       const REF_WIDTH = 1000; // 文字字級、邊框、內距等比例縮放參考基準寬度 (px)
       const ZOOM_STEPS = [25, 50, 75, 100, 125, 150, 200, 250, 300, 400];
@@ -627,6 +680,7 @@
         editingTextLayerId: null,
         isProcessing: false,
         cancelRequested: false,
+        clipboard: null, // { layer, sourceDocId, sourcePage, pasteCount }
         customTemplates: [], // { id, name, layers[], updatedAt }
         settings: {
           scale: 2.0,
@@ -681,6 +735,9 @@
         zoomInput: document.getElementById('zoomInput'),
         btnZoomIn: document.getElementById('btnZoomIn'),
         btnZoomFit: document.getElementById('btnZoomFit'),
+        btnCopyLayer: document.getElementById('btnCopyLayer'),
+        btnPasteLayer: document.getElementById('btnPasteLayer'),
+        pasteIndicatorDot: document.getElementById('pasteIndicatorDot'),
         btnPrevPage: document.getElementById('btnPrevPage'),
         pageJumpInput: document.getElementById('pageJumpInput'),
         totalPageNum: document.getElementById('totalPageNum'),
@@ -697,6 +754,7 @@
         // 右側
         propertiesPanel: document.getElementById('propertiesPanel'),
         layersCountBadge: document.getElementById('layersCountBadge'),
+        btnPanelPaste: document.getElementById('btnPanelPaste'),
         btnQuickAddMask: document.getElementById('btnQuickAddMask'),
         btnQuickAddText: document.getElementById('btnQuickAddText'),
         layersList: document.getElementById('layersList'),
@@ -717,8 +775,285 @@
         btnCancelFolderModal: document.getElementById('btnCancelFolderModal'),
         btnFolderWriteJpeg: document.getElementById('btnFolderWriteJpeg'),
         btnFolderWritePdf: document.getElementById('btnFolderWritePdf'),
-        toastContainer: document.getElementById('toastContainer')
+        toastContainer: document.getElementById('toastContainer'),
+        canvasContextMenu: document.getElementById('canvasContextMenu')
       };
+
+      // =======================================================================
+      // 跨文件／跨頁面剪貼簿（含 localStorage 同步與智慧貼上）
+      // =======================================================================
+      function getLayerDisplayName(layer) {
+        if (!layer) return '';
+        if (layer.type === 'text') {
+          const snippet = String(layer.text || '').replace(/\n/g, ' ').trim();
+          return snippet ? (snippet.length > 16 ? snippet.slice(0, 16) + '…' : snippet) : (layer.label || '文字框');
+        }
+        return layer.label || '遮罩框';
+      }
+
+      function loadClipboardFromStorage() {
+        try {
+          const raw = localStorage.getItem(CLIPBOARD_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.layer && (parsed.layer.type === 'mask' || parsed.layer.type === 'text')) {
+            state.clipboard = {
+              layer: normalizeLayer(parsed.layer),
+              sourceDocId: parsed.sourceDocId || null,
+              sourcePage: parsed.sourcePage || 1,
+              pasteCount: 0
+            };
+          }
+        } catch (e) {
+          console.warn('讀取剪貼簿失敗:', e);
+        }
+      }
+
+      function persistClipboard() {
+        try {
+          if (state.clipboard) {
+            localStorage.setItem(CLIPBOARD_KEY, JSON.stringify({
+              layer: state.clipboard.layer,
+              sourceDocId: state.clipboard.sourceDocId,
+              sourcePage: state.clipboard.sourcePage
+            }));
+          } else {
+            localStorage.removeItem(CLIPBOARD_KEY);
+          }
+        } catch (e) {
+          console.warn('儲存剪貼簿失敗:', e);
+        }
+      }
+
+      function updateClipboardUI() {
+        const doc = getActiveDoc();
+        const sel = getSelectedLayer(doc);
+        const hasClip = Boolean(state.clipboard && state.clipboard.layer);
+
+        dom.btnCopyLayer.disabled = !doc || !sel || state.isPreviewMode;
+        dom.btnPasteLayer.disabled = !doc || !hasClip || state.isPreviewMode;
+
+        if (hasClip) {
+          const clipName = getLayerDisplayName(state.clipboard.layer);
+          dom.pasteIndicatorDot.classList.remove('hidden');
+          dom.btnPasteLayer.title = `貼上「${clipName}」 (Ctrl+V / 原位 Ctrl+Shift+V)`;
+          dom.btnPanelPaste.classList.remove('hidden');
+          dom.btnPanelPaste.disabled = !doc || state.isPreviewMode;
+          dom.btnPanelPaste.title = `貼上「${clipName}」 (Ctrl+V)`;
+        } else {
+          dom.pasteIndicatorDot.classList.add('hidden');
+          dom.btnPasteLayer.title = '貼上圖層 (Ctrl+V) — 剪貼簿為空';
+          dom.btnPanelPaste.classList.add('hidden');
+        }
+      }
+
+      function copyLayerToClipboard(layer = getSelectedLayer(), doc = getActiveDoc(), { silent = false } = {}) {
+        if (!doc || !layer) return false;
+        state.clipboard = {
+          layer: clone(layer),
+          sourceDocId: doc.id,
+          sourcePage: doc.currentPage,
+          pasteCount: 0
+        };
+        persistClipboard();
+        updateClipboardUI();
+        if (!silent) {
+          showToast(`已複製圖層「${getLayerDisplayName(layer)}」`, 'success');
+        }
+        return true;
+      }
+
+      function cutSelectedLayer() {
+        const doc = getActiveDoc();
+        const layer = getSelectedLayer(doc);
+        if (!doc || !layer || state.isPreviewMode) return;
+        const name = getLayerDisplayName(layer);
+        copyLayerToClipboard(layer, doc, { silent: true });
+        pushDocHistory(doc);
+        doc.layers = doc.layers.filter(l => l.id !== layer.id);
+        doc.selectedLayerId = null;
+        state.editingTextLayerId = null;
+        flashAutoSaved();
+        renderPropertiesPanel();
+        renderLayersList();
+        renderLayerOverlay();
+        updateClipboardUI();
+        showToast(`已剪下圖層「${name}」`, 'info');
+      }
+
+      function pasteLayerFromClipboard({ exactPosition = false } = {}) {
+        const doc = getActiveDoc();
+        if (!doc || !state.clipboard || !state.clipboard.layer || state.isPreviewMode) return;
+
+        const src = state.clipboard;
+        const pasted = normalizeLayer(clone(src.layer));
+        pasted.id = uid(pasted.type === 'text' ? 'txt' : 'msk');
+        pasted.visible = true;
+
+        // 智慧座標邏輯：不同文件或不同頁面或强制原位 -> 保持原座標；同文件同頁 -> 每次遞增偏移 +1.5%
+        const isSameSpot = src.sourceDocId === doc.id && src.sourcePage === doc.currentPage;
+        let posNote = '原位置';
+        if (isSameSpot && !exactPosition) {
+          src.pasteCount = (src.pasteCount || 0) + 1;
+          const offset = 1.5 * src.pasteCount;
+          pasted.x = round2(clamp(pasted.x + offset, 0, Math.max(0, 100 - pasted.w)));
+          pasted.y = round2(clamp(pasted.y + offset, 0, Math.max(0, 100 - pasted.h)));
+          posNote = '偏移貼上';
+        }
+
+        // 智慧適用範圍邏輯：確保貼上後在目標頁面立即可見
+        let scopeAdjusted = false;
+        if (pasted.scope === 'specific') {
+          pasted.targetPage = doc.currentPage;
+        } else if (!layerAppliesToPage(pasted, doc.currentPage, doc.numPages)) {
+          pasted.scope = 'specific';
+          pasted.targetPage = doc.currentPage;
+          scopeAdjusted = true;
+        }
+
+        pushDocHistory(doc);
+        doc.layers.push(pasted); // 置於最上層 (z-index 最高)
+        doc.selectedLayerId = pasted.id;
+        state.editingTextLayerId = null;
+        flashAutoSaved();
+        renderPropertiesPanel();
+        renderLayersList();
+        renderLayerOverlay();
+        scrollToLayerRow(pasted.id);
+        updateClipboardUI();
+
+        const extra = scopeAdjusted ? '・已自動調整為當前頁面' : '';
+        showToast(`已貼上至「${doc.name}」第 ${doc.currentPage} 頁（${posNote}${extra}）`, 'success');
+      }
+
+      function duplicateSelectedLayer() {
+        const doc = getActiveDoc();
+        const layer = getSelectedLayer(doc);
+        if (!doc || !layer || state.isPreviewMode) return;
+        const idx = doc.layers.findIndex(l => l.id === layer.id);
+        pushDocHistory(doc);
+        const copy = {
+          ...clone(layer),
+          id: uid(layer.type === 'text' ? 'txt' : 'msk'),
+          label: `${layer.label} (複製)`,
+          x: round2(clamp(layer.x + 1.5, 0, Math.max(0, 100 - layer.w))),
+          y: round2(clamp(layer.y + 1.5, 0, Math.max(0, 100 - layer.h)))
+        };
+        doc.layers.splice(idx + 1, 0, copy);
+        doc.selectedLayerId = copy.id;
+        state.editingTextLayerId = null;
+        flashAutoSaved();
+        renderPropertiesPanel();
+        renderLayersList();
+        renderLayerOverlay();
+        scrollToLayerRow(copy.id);
+        updateClipboardUI();
+        showToast(`已建立副本「${getLayerDisplayName(copy)}」`, 'success');
+      }
+
+      // 跨瀏覽器分頁同步剪貼簿
+      window.addEventListener('storage', (e) => {
+        if (e.key === CLIPBOARD_KEY) {
+          loadClipboardFromStorage();
+          updateClipboardUI();
+        }
+      });
+
+      dom.btnCopyLayer.addEventListener('click', () => copyLayerToClipboard());
+      dom.btnPasteLayer.addEventListener('click', () => pasteLayerFromClipboard());
+      dom.btnPanelPaste.addEventListener('click', () => pasteLayerFromClipboard());
+
+      // 畫布右鍵選單 (Context Menu)
+      function hideContextMenu() {
+        dom.canvasContextMenu.classList.add('hidden');
+      }
+
+      dom.layerOverlay.addEventListener('contextmenu', (e) => {
+        const doc = getActiveDoc();
+        if (!doc || state.isPreviewMode) return;
+        e.preventDefault();
+        const boxEl = e.target.closest('.layer-box');
+        if (boxEl) {
+          const id = boxEl.dataset.id;
+          if (doc.selectedLayerId !== id) {
+            doc.selectedLayerId = id;
+            state.editingTextLayerId = null;
+            renderPropertiesPanel();
+            renderLayersList();
+            renderLayerOverlay();
+            scrollToLayerRow(id);
+            updateClipboardUI();
+          }
+        }
+        const hasLayer = Boolean(boxEl && getSelectedLayer(doc));
+        const hasClip = Boolean(state.clipboard && state.clipboard.layer);
+        const selIdx = hasLayer ? doc.layers.findIndex(l => l.id === doc.selectedLayerId) : -1;
+
+        const menu = dom.canvasContextMenu;
+        const setVis = (act, show, enabled = true) => {
+          const btn = menu.querySelector(`[data-ctx="${act}"]`);
+          if (!btn) return;
+          btn.classList.toggle('hidden', !show);
+          btn.disabled = !enabled;
+        };
+        setVis('copy', hasLayer, hasLayer);
+        setVis('cut', hasLayer, hasLayer);
+        setVis('paste', true, hasClip);
+        setVis('paste-exact', true, hasClip);
+        setVis('duplicate', hasLayer, hasLayer);
+        setVis('move-up', hasLayer, hasLayer && selIdx < doc.layers.length - 1);
+        setVis('move-down', hasLayer, hasLayer && selIdx > 0);
+        setVis('delete', hasLayer, hasLayer);
+        menu.querySelectorAll('[data-ctx-sep]').forEach(sep => sep.classList.toggle('hidden', !hasLayer));
+
+        menu.classList.remove('hidden');
+        const mw = menu.offsetWidth || 208;
+        const mh = menu.offsetHeight || 220;
+        const left = clamp(e.clientX, 8, window.innerWidth - mw - 8);
+        const top = clamp(e.clientY, 8, window.innerHeight - mh - 8);
+        menu.style.left = `${left}px`;
+        menu.style.top = `${top}px`;
+      });
+
+      dom.canvasContextMenu.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-ctx]');
+        if (!btn || btn.disabled) return;
+        const act = btn.dataset.ctx;
+        const doc = getActiveDoc();
+        hideContextMenu();
+        if (!doc) return;
+
+        if (act === 'copy') copyLayerToClipboard();
+        else if (act === 'cut') cutSelectedLayer();
+        else if (act === 'paste') pasteLayerFromClipboard({ exactPosition: false });
+        else if (act === 'paste-exact') pasteLayerFromClipboard({ exactPosition: true });
+        else if (act === 'duplicate') duplicateSelectedLayer();
+        else if (act === 'move-up' || act === 'move-down') {
+          const i = doc.layers.findIndex(l => l.id === doc.selectedLayerId);
+          if (act === 'move-up' && i >= 0 && i < doc.layers.length - 1) {
+            pushDocHistory(doc);
+            [doc.layers[i], doc.layers[i + 1]] = [doc.layers[i + 1], doc.layers[i]];
+            flashAutoSaved(); renderLayersList(); renderLayerOverlay();
+          } else if (act === 'move-down' && i > 0) {
+            pushDocHistory(doc);
+            [doc.layers[i], doc.layers[i - 1]] = [doc.layers[i - 1], doc.layers[i]];
+            flashAutoSaved(); renderLayersList(); renderLayerOverlay();
+          }
+        } else if (act === 'delete' && doc.selectedLayerId) {
+          pushDocHistory(doc);
+          doc.layers = doc.layers.filter(l => l.id !== doc.selectedLayerId);
+          doc.selectedLayerId = null;
+          flashAutoSaved(); renderPropertiesPanel(); renderLayersList(); renderLayerOverlay(); updateClipboardUI();
+        }
+      });
+
+      window.addEventListener('click', (e) => {
+        if (!dom.canvasContextMenu.classList.contains('hidden') && !e.target.closest('#canvasContextMenu')) {
+          hideContextMenu();
+        }
+      });
+      dom.canvasViewport.addEventListener('scroll', hideContextMenu);
+      window.addEventListener('resize', hideContextMenu);
 
       // =======================================================================
       // 輔助與持久化
@@ -1147,12 +1482,17 @@
         if (mode === 'mask') {
           dom.btnToolMask.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-indigo-600 text-white shadow-xs transition';
           dom.btnToolText.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition';
-          dom.statusHint.textContent = '編輯遮罩模式：在畫布拖曳框選新增遮罩・Ctrl+滾輪縮放・Space+拖曳平移';
+          dom.statusHint.textContent = '編輯遮罩模式：拖曳框選新增遮罩・Ctrl+C/V 跨文件複製貼上・Ctrl+滾輪縮放・Space+拖曳平移';
         } else {
           dom.btnToolText.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-indigo-600 text-white shadow-xs transition';
           dom.btnToolMask.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition';
-          dom.statusHint.textContent = '插入文字模式：點擊或拖曳畫布新增文字框・雙擊文字框可直接編輯文字';
+          dom.statusHint.textContent = '插入文字模式：點擊或拖曳新增文字框・雙擊編輯文字・Ctrl+C/V 跨文件複製貼上';
         }
+        renderPropertiesPanel();
+        renderLayersList();
+        renderLayerOverlay();
+        updateClipboardUI();
+      }
         renderPropertiesPanel();
         renderLayersList();
         renderLayerOverlay();
@@ -1171,7 +1511,9 @@
           dom.btnTogglePreview.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition';
           dom.previewBtnLabel.textContent = '成品預覽';
         }
+        hideContextMenu();
         renderLayerOverlay();
+        updateClipboardUI();
       });
 
       // =======================================================================
@@ -2304,7 +2646,10 @@
               <button type="button" class="act-vis p-0.5 rounded text-slate-400 hover:text-indigo-600 hover:bg-slate-200/70" title="${layer.visible ? '隱藏' : '顯示'}">
                 <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
               </button>
-              <button type="button" class="act-dup p-0.5 rounded text-slate-400 hover:text-indigo-600 hover:bg-slate-200/70" title="複製">
+              <button type="button" class="act-copy p-0.5 rounded text-slate-400 hover:text-indigo-600 hover:bg-slate-200/70" title="複製到剪貼簿 (Ctrl+C)">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>
+              </button>
+              <button type="button" class="act-dup p-0.5 rounded text-slate-400 hover:text-indigo-600 hover:bg-slate-200/70" title="建立副本 (Ctrl+D)">
                 <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
               </button>
               <button type="button" class="act-del p-0.5 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50" title="刪除">
@@ -2365,6 +2710,15 @@
             renderLayerOverlay();
           });
 
+          row.querySelector('.act-copy').addEventListener('click', (e) => {
+            e.stopPropagation();
+            doc.selectedLayerId = layer.id;
+            copyLayerToClipboard(layer, doc);
+            renderPropertiesPanel();
+            renderLayersList();
+            renderLayerOverlay();
+          });
+
           row.querySelector('.act-dup').addEventListener('click', (e) => {
             e.stopPropagation();
             pushDocHistory(doc);
@@ -2396,6 +2750,7 @@
 
           dom.layersList.appendChild(row);
         }
+        updateClipboardUI();
       }
 
       dom.btnQuickAddMask.addEventListener('click', () => {
@@ -2876,15 +3231,16 @@
         renderLayersList();
         updateUndoRedoUI();
         updateActionButtons();
+        updateClipboardUI();
         if (shouldRenderPdf) renderCurrentPage();
         else if (!getActiveDoc()) renderCurrentPage();
       }
 
       // =======================================================================
-      // 鍵盤快捷鍵
+      // 鍵盤快捷鍵（含輸入框焦點安全保護）
       // =======================================================================
       window.addEventListener('keydown', (e) => {
-        const inInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName);
+        const inInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) || e.target.isContentEditable;
         const doc = getActiveDoc();
 
         if (e.code === 'Space' && !inInput && doc) {
@@ -2903,21 +3259,64 @@
         }
 
         if (e.key === 'Escape' && !inInput && doc) {
+          hideContextMenu();
           doc.selectedLayerId = null;
           state.editingTextLayerId = null;
           renderPropertiesPanel();
           renderLayersList();
           renderLayerOverlay();
+          updateClipboardUI();
           return;
         }
 
+        // 焦點在輸入框／文字框編輯內時，絕不攔截原生 Ctrl+C/V/X/A/Z
         if (inInput) return;
 
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+        const keyLower = e.key.toLowerCase();
+
+        if ((e.ctrlKey || e.metaKey) && keyLower === 'z' && !e.shiftKey) {
           e.preventDefault(); performUndo(); return;
         }
-        if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
+        if ((e.ctrlKey || e.metaKey) && (keyLower === 'y' || (e.shiftKey && keyLower === 'z'))) {
           e.preventDefault(); performRedo(); return;
+        }
+
+        // 複製圖層 (Ctrl/Cmd + C)：若使用者反白了頁面純文字則保留原生複製
+        if ((e.ctrlKey || e.metaKey) && keyLower === 'c' && !e.shiftKey) {
+          const selectedText = window.getSelection ? window.getSelection().toString() : '';
+          if (selectedText) return;
+          if (doc && !state.isPreviewMode && doc.selectedLayerId) {
+            e.preventDefault();
+            copyLayerToClipboard();
+          }
+          return;
+        }
+
+        // 剪下圖層 (Ctrl/Cmd + X)
+        if ((e.ctrlKey || e.metaKey) && keyLower === 'x' && !e.shiftKey) {
+          if (doc && !state.isPreviewMode && doc.selectedLayerId) {
+            e.preventDefault();
+            cutSelectedLayer();
+          }
+          return;
+        }
+
+        // 貼上圖層 (Ctrl/Cmd + V，加 Shift 強制原位貼上)
+        if ((e.ctrlKey || e.metaKey) && keyLower === 'v') {
+          if (doc && !state.isPreviewMode && state.clipboard && state.clipboard.layer) {
+            e.preventDefault();
+            pasteLayerFromClipboard({ exactPosition: e.shiftKey });
+          }
+          return;
+        }
+
+        // 建立副本 (Ctrl/Cmd + D)
+        if ((e.ctrlKey || e.metaKey) && keyLower === 'd') {
+          if (doc && !state.isPreviewMode && doc.selectedLayerId) {
+            e.preventDefault();
+            duplicateSelectedLayer();
+          }
+          return;
         }
 
         if (doc && !state.isPreviewMode && doc.selectedLayerId) {
@@ -2930,6 +3329,7 @@
             renderPropertiesPanel();
             renderLayersList();
             renderLayerOverlay();
+            updateClipboardUI();
             return;
           }
 
@@ -2986,6 +3386,7 @@
 
       // 初始化
       loadGlobalStorage();
+      loadClipboardFromStorage();
       syncExportSettingsUI();
       refreshAllUI(false);
     });
